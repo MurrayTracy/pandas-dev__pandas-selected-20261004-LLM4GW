@@ -18,132 +18,107 @@ permissions: {}
 
 jobs:
   doctest:
-    name: Doctests
-    runs-on: ubuntu-24.04
+    name: Documentation Example and Script Tests (doctest)
+    runs-on: ubuntu-latest
     permissions:
       contents: read
-
-    concurrency:
-      # https://github.community/t/concurrecy-not-work-for-push/183068/7
-      group: ${{ github.event_name == 'push' && github.run_number || github.ref }}-doctests
-      cancel-in-progress: true
-
     steps:
-    - name: Checkout
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        fetch-depth: 0
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-    - name: Create virtual environment with Pixi
-      uses: ./.github/actions/setup-pixi
-      with:
-        environment: "doctests"
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
 
-    - name: Build pandas
-      run: |
-        pixi run \
-          --environment doctests \
-          build-pandas \
-          --editable \
-          -Csetup-args="--werror"
+      - name: Install documentation and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
 
-    - name: Run doctests
-      run: pixi run --environment doctests ci-doctests
+      - name: Build pandas in editable mode
+        run: python -m pip install -e . --no-build-isolation
+        env:
+          CFLAGS: "-Werror"
+          CXXFLAGS: "-Werror"
 
-    - name: Run scripts tests
-      run: pixi run --environment doctests ci-scripts-tests
+      - name: Run documentation example tests
+        run: python -m pytest --doctest-modules pandas --ignore=pandas/tests
+
+      - name: Run script tests
+        run: python -m pytest scripts
 
   type-checking:
-    name: Type Checking
-    runs-on: ubuntu-24.04
+    name: Type Check (type-checking)
+    runs-on: ubuntu-latest
     permissions:
       contents: read
-
-    concurrency:
-      # https://github.community/t/concurrecy-not-work-for-push/183068/7
-      group: ${{ github.event_name == 'push' && github.run_number || github.ref }}-typechecking
-      cancel-in-progress: true
-
     steps:
-    - name: Checkout
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        fetch-depth: 0
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-    - name: Create virtual environment with Pixi
-      uses: ./.github/actions/setup-pixi
-      with:
-        environment: "typing"
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
 
-    - name: Build pandas
-      run: |
-        pixi run \
-          --environment typing \
-          build-pandas \
-          --editable \
-          -Csetup-args="--werror"
+      - name: Install type-check dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
 
-    - name: Typing Checks
-      run: pixi run --environment typing ci-typing
+      - name: Build pandas in editable mode
+        run: python -m pip install -e . --no-build-isolation
+        env:
+          CFLAGS: "-Werror"
+          CXXFLAGS: "-Werror"
+
+      - name: Run type check
+        run: python -m mypy pandas
 
   asv-benchmarks:
-    name: ASV Benchmarks
-    runs-on: ubuntu-24.04
+    name: ASV Benchmark Check (asv-benchmarks)
+    runs-on: ubuntu-latest
     permissions:
       contents: read
-
-    concurrency:
-      # https://github.community/t/concurrecy-not-work-for-push/183068/7
-      group: ${{ github.event_name == 'push' && github.run_number || github.ref }}-asv-benchmarks
-      cancel-in-progress: true
-
     steps:
-    - name: Checkout
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        fetch-depth: 0
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-    - name: Create virtual environment with Pixi
-      uses: ./.github/actions/setup-pixi
-      with:
-        environment: "asv"
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
 
-    - name: Build pandas
-      run: |
-        pixi run \
-          --environment asv \
-          build-pandas \
-          --editable \
-          -Csetup-args="--werror"
+      - name: Install benchmark dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
 
-    - name: Run ASV benchmarks
-      run: pixi run --environment asv ci-asv
+      - name: Build pandas in editable mode
+        run: python -m pip install -e . --no-build-isolation
+        env:
+          CFLAGS: "-Werror"
+          CXXFLAGS: "-Werror"
+
+      - name: Run ASV benchmarks
+        run: python -m asv run --quick
 
   requirements-dev-text-installable:
-    name: Test install requirements-dev.txt
-    runs-on: ubuntu-24.04
+    name: Development-Dependency Installation Verification (requirements-dev-text-installable)
+    runs-on: ubuntu-latest
     permissions:
       contents: read
-
-    concurrency:
-      # https://github.community/t/concurrecy-not-work-for-push/183068/7
-      group: ${{ github.event_name == 'push' && github.run_number || github.ref }}-requirements-dev-text-installable
-      cancel-in-progress: true
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Setup Python
-        id: setup_python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
-          python-version: '3.11'
-          cache: 'pip'
-          cache-dependency-path: 'requirements-dev.txt'
+          python-version: "3.13"
 
-      - name: Check Pip Cache Hit
-        run: echo ${{ steps.setup_python.outputs.cache-hit }}
-
-      - name: Install requirements-dev.txt
-        run: python -m pip install -r requirements-dev.txt
+      - name: Install development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
